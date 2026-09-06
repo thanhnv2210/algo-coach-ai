@@ -3601,6 +3601,115 @@ public class JavaLabRunner {
 }`,
       },
       {
+        slug: '16-l1-l2-cache-webflux',
+        title: 'L1 + L2 Cache in Microservices with WebFlux — Architect\'s Guide',
+        order: 16,
+        difficulty: 'advanced',
+        tags: ['caching', 'redis', 'caffeine', 'webflux', 'microservices', 'distributed-systems', 'concurrency', 'architect', 'interview-common'],
+        defaultCode: `import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+
+public class JavaLabRunner {
+
+    // ── Simulate L1 (Caffeine-like local cache) ───────────────────────────
+    static class L1Cache {
+        private final ConcurrentHashMap<String, String> store = new ConcurrentHashMap<>();
+        void put(String key, String value) { store.put(key, value); }
+        String get(String key)             { return store.get(key); }
+        void invalidate(String key)        { store.remove(key); }
+    }
+
+    // ── Simulate L2 (Redis-like distributed cache, shared across "pods") ──
+    // In real code: ReactiveRedisTemplate — here we share one map to simulate
+    static final ConcurrentHashMap<String, String> L2_STORE = new ConcurrentHashMap<>();
+
+    static class L2Cache {
+        void put(String key, String value) { L2_STORE.put(key, value); }
+        String get(String key)             { return L2_STORE.get(key); }
+        void delete(String key)            { L2_STORE.remove(key); }
+    }
+
+    // ── Simulate DB ───────────────────────────────────────────────────────
+    static final ConcurrentHashMap<String, String> DB = new ConcurrentHashMap<>(
+        Map.of("user:1", "Alice", "user:2", "Bob")
+    );
+
+    // ── Two-tier cache lookup: L1 → L2 → DB ──────────────────────────────
+    static String getUser(String id, L1Cache l1, L2Cache l2) {
+        String key = "user:" + id;
+
+        // 1. L1 check
+        String l1Hit = l1.get(key);
+        if (l1Hit != null) {
+            System.out.println("  [L1 HIT]  key=" + key + " value=" + l1Hit);
+            return l1Hit;
+        }
+
+        // 2. L2 check
+        String l2Hit = l2.get(key);
+        if (l2Hit != null) {
+            System.out.println("  [L2 HIT]  key=" + key + " value=" + l2Hit + " → warming L1");
+            l1.put(key, l2Hit);
+            return l2Hit;
+        }
+
+        // 3. DB fallback
+        String dbValue = DB.get(key);
+        if (dbValue != null) {
+            System.out.println("  [DB HIT]  key=" + key + " value=" + dbValue + " → populating L2 + L1");
+            l2.put(key, dbValue);
+            l1.put(key, dbValue);
+        } else {
+            System.out.println("  [MISS]    key=" + key + " not found anywhere");
+        }
+        return dbValue;
+    }
+
+    // ── Write: update DB, invalidate both caches ──────────────────────────
+    static void updateUser(String id, String newValue, L1Cache l1, L2Cache l2) {
+        String key = "user:" + id;
+        DB.put(key, newValue);
+        l2.delete(key);          // evict shared cache — all pods see the eviction
+        l1.invalidate(key);      // evict local cache
+        System.out.println("  [WRITE]   key=" + key + " → DB updated, L1+L2 evicted");
+    }
+
+    public static void main(String[] args) {
+        L1Cache l1 = new L1Cache();
+        L2Cache l2 = new L2Cache();
+
+        System.out.println("=== First request: cold cache ===");
+        getUser("1", l1, l2);   // DB HIT → populate L1 + L2
+
+        System.out.println("\\n=== Second request: L1 warm ===");
+        getUser("1", l1, l2);   // L1 HIT
+
+        System.out.println("\\n=== Simulate Pod 2 (new L1, same L2) ===");
+        L1Cache pod2L1 = new L1Cache();  // fresh pod — empty L1
+        getUser("1", pod2L1, l2);        // L2 HIT → warms pod2's L1
+
+        System.out.println("\\n=== Write: update user:1 ===");
+        updateUser("1", "Alice Updated", l1, l2);
+
+        System.out.println("\\n=== After write: Pod 1 L1 evicted, L2 evicted ===");
+        getUser("1", l1, l2);            // DB HIT → repopulate
+
+        System.out.println("\\n=== Pod 2 L1 still has stale value (bounded by TTL) ===");
+        String stale = pod2L1.get("user:1");
+        System.out.println("  [POD2 L1] stale=" + stale + " (would expire after 30s in prod)");
+
+        System.out.println("\\n=== Key Points ===");
+        System.out.println("L1 (Caffeine): ~1ms, JVM-local, 30s TTL — fastest tier");
+        System.out.println("L2 (Redis):    ~5ms, shared across pods, 10min TTL");
+        System.out.println("DB:            ~50ms, source of truth");
+        System.out.println("On write: evict L2 (all pods) + L1 (this pod)");
+        System.out.println("Stale window: bounded by L1 TTL on other pods (~30s)");
+        System.out.println("To eliminate stale window: Redis Pub/Sub broadcast invalidation");
+    }
+}`,
+      },
+      {
         slug: '02-interview-patterns-glossary',
         title: 'Interview Coding Patterns — Reference Glossary',
         order: 2,
