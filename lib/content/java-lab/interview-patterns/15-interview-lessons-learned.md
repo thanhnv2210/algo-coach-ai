@@ -174,6 +174,49 @@ That is not a red flag. That is a skills distribution that is common among engin
 
 ---
 
+### 2026-10-03 — Interview #2 (Tech Leader, Java focus)
+
+**Questions asked:**
+1. Java 17 → Java 21 changes
+2. Spring Boot 3.4.x → 3.5.x changes
+3. How to handle high traffic
+4. How to handle timeout for integration API calls
+
+**What went well:**
+- Q3 (high traffic): covered auto-scaling, rate limiting (429 via API Gateway x-api-key). Solid.
+- Q4 (timeout handling): covered retry, async queue, Saga, circuit breaker. Best answer of the session.
+
+**Gaps exposed:**
+
+**Q1 — Java 17→21:** Only named virtual threads. Missed sealed classes, pattern matching for switch, record patterns, sequenced collections. The WebFlux deflection ("not relevant for us") is valid but sounded like one-feature knowledge.
+
+**Correct answer to lock in:**
+> *"Java 21's headline is virtual threads (Project Loom) — thread-per-request scales like reactive without the complexity. We're on WebFlux so limited benefit for us, but significant for MVC teams. Other additions: pattern matching for switch (cleaner type/null checks), sealed classes (controlled type hierarchies), record patterns (destructuring), sequenced collections (getFirst/getLast on List). We stay on LTS for security guarantees."*
+
+**Java 21 key features (drill these):**
+```
+Virtual threads (JEP 444)     — lightweight threads, Project Loom
+Pattern matching for switch   — switch on type + null, no cast needed
+Sealed classes (finalised)    — restrict which classes can extend/implement
+Record patterns               — destructure records in instanceof / switch
+Sequenced Collections         — getFirst(), getLast(), reversed() on List/Set/Map
+String Templates (preview)    — STR."Hello \{name}" (21 preview, 23 finalised)
+```
+
+**Q2 — Spring Boot 3.4→3.5:** "We update for CVEs only" is honest but signals low platform ownership at Tech Lead level.
+
+**Better framing:**
+> *"Our primary driver was a CVE fix in 3.4. That said, I should own tracking release notes — 3.5 brought virtual threads improvements, actuator enhancements, and autoconfiguration report refinements. A gap I'd close by setting a monthly release-notes review against our dependency tree."*
+
+**Root causes:**
+- Java version knowledge not actively maintained — read once, not revisited
+- Spring Boot release notes not tracked as a Tech Lead responsibility
+- No habit of reviewing release notes before interviews
+
+**Status:** Gaps documented → items 7, 8 added to gap registry. Drill backlog updated.
+
+---
+
 ## Technical Gap Registry
 
 > Add a row every time a knowledge gap is exposed. Mark resolved only after it has been demonstrated correctly in a drill — not just after reading about it.
@@ -186,6 +229,8 @@ That is not a red flag. That is a skills distribution that is common among engin
 | 4 | Two-pointer write pattern for in-place array partition | 2026-08-21 | Only knew imperative bubble approach | ☐ |
 | 5 | Volunteering O(n) upgrade (min-heap / two-pointer) after O(n log n) answer | 2026-08-21 | Did not have a habit of always stating complexity and offering upgrade | ☐ |
 | 6 | HashMap (NOT thread-safe) vs ConcurrentHashMap (thread-safe, per-bucket lock + CAS) | 2026-08-21 | Knew the keyword implied thread-safety but stated the label backwards under pressure | ☐ |
+| 7 | Java 21 key features beyond virtual threads (pattern matching for switch, sealed classes, record patterns, sequenced collections) | 2026-10-03 | Only named virtual threads; platform knowledge not actively maintained | ☐ |
+| 8 | Spring Boot release notes ownership — track major point releases as a Tech Lead habit | 2026-10-03 | Updated for CVEs only; did not track feature changes as platform responsibility | ☐ |
 
 ---
 
@@ -335,6 +380,8 @@ Work through these in order. Mark done only after running the code without refer
 - [ ] Write the 10 reflexes (lesson 13 drill section) without looking at the operators first
 - [ ] State out loud after each: "This is O(_) time, O(_) space. For large data I'd use..."
 - [ ] State aloud: "HashMap — not thread-safe. ConcurrentHashMap — thread-safe, per-bucket lock + CAS. synchronizedMap — thread-safe but coarse global lock, avoid."
+- [ ] State aloud all 6 Java 21 features from memory: virtual threads, pattern matching for switch, sealed classes, record patterns, sequenced collections, string templates (preview)
+- [ ] For each Spring Boot version you're on: state 3 non-CVE changes it introduced
 
 ### Round 2 — Pattern Extensions (next week)
 
@@ -360,6 +407,7 @@ Work through these in order. Mark done only after running the code without refer
 | Date | Company / Role | Outcome | Technical Score (self) | Logistics Score (self) | Key Lesson |
 |------|---------------|---------|----------------------|----------------------|------------|
 | 2026-08-21 | — | Stopped early (sick) | 4/10 (froze on records + arrays) | 1/10 (10min buffer, exhausted) | Never interview within 2h of finishing work |
+| 2026-10-03 | — Tech Leader (Java) | Completed | 5/10 (platform version gaps; strong on architecture) | 7/10 (adequate buffer) | Track Java/Spring release notes as a Tech Lead responsibility |
 
 ---
 
